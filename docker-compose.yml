@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: devsecforge
+      POSTGRES_PASSWORD: devsecforge
+      POSTGRES_DB: devsecforge
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devsecforge"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    environment:
+      POSTGRES_SERVER: db
+      POSTGRES_USER: devsecforge
+      POSTGRES_PASSWORD: devsecforge
+      POSTGRES_DB: devsecforge
+      SECRET_KEY: devsecforge-prod-secret-key
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
